@@ -103,7 +103,7 @@ with ver_col2:
     ver_code = version.split(" ")[0]
 
     # Go Deeper button right underneath the translation dropdown
-    if st.button("⚖️ Go Deeper — Compare Bible Verse Translation", use_container_width=True):
+    if st.button("⚖️ Go Deeper — Verse Version", use_container_width=True):
         st.switch_page("pages/translations.py")
 
 # Load only the selected translation DataFrame into memory for use across the rest of the page
