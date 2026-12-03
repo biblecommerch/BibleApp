@@ -309,10 +309,13 @@ if verse_query and active_codes:
             label_visibility="collapsed",
         )
 
+        valid_defaults = [
+            t for t in st.session_state.selected_tags if t in st.session_state.available_tags
+        ]
         selected_themes = st.pills(
             "Tag Note Theme:",
             st.session_state.available_tags,
-            default=st.session_state.selected_tags,
+            default=valid_defaults,
             selection_mode="multi",
             key="note_theme_pills",
         )
@@ -337,7 +340,7 @@ if verse_query and active_codes:
         custom_tags = [t for t in st.session_state.available_tags if t not in DEFAULT_TAGS]
         if custom_tags:
             st.caption("Custom tags (click × to remove):")
-            for tag_idx, custom_tag in enumerate(custom_tags):
+            for custom_tag in custom_tags:
                 pill_col, del_col = st.columns([5, 1])
                 with pill_col:
                     st.markdown(
@@ -347,14 +350,13 @@ if verse_query and active_codes:
                         unsafe_allow_html=True,
                     )
                 with del_col:
-                    if st.button("×", key=f"del_tag_{tag_idx}_{custom_tag}", help=f"Remove {custom_tag}"):
+                    if st.button("×", key=f"remove_custom_tag_{custom_tag}", help=f"Remove {custom_tag}"):
                         st.session_state.available_tags = [
                             t for t in st.session_state.available_tags if t != custom_tag
                         ]
                         st.session_state.selected_tags = [
                             t for t in st.session_state.selected_tags if t != custom_tag
                         ]
-                        st.session_state.note_theme_pills = list(st.session_state.selected_tags)
                         st.rerun()
 
         if st.button("💾 Save Verse & Notes", use_container_width=True):
