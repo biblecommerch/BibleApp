@@ -34,13 +34,17 @@ def apply_global_styles():
         }
 
         /* =================================================================
-           3. MAIN APP BACKGROUND & DEFAULT BODY TEXT
-           Sets the parchment background color (#F7F3EA) and base font (Inter).
+           3. MAIN APP BACKGROUND, TOP SPACING & DEFAULT BODY TEXT
+           Sets the parchment background color (#F7F3EA), trims excess top
+           spacing above the first block across pages, and sets base font.
            ================================================================= */
         .stApp {
             background-color: var(--bg-parchment);
             color: var(--text-ink);
             font-family: 'Inter', sans-serif;
+        }
+        .stApp .main .block-container {
+            padding-top: 1.5rem !important;
         }
 
         /* =================================================================
@@ -66,29 +70,31 @@ def apply_global_styles():
         }
 
         /* =================================================================
-           6. HERO HEADER BOX (Top Banner "Bible Focus")
-           Creates a soft gradient banner with a 6px Deep Teal (#264E49) top border
-           and 3px Warm Bronze (#9C7A4C) bottom accent trim.
+           6. HERO HEADER BOX (Compact Top Banner)
+           Creates a sleek gradient banner with reduced vertical height while
+           keeping full width, a 6px Deep Teal (#264E49) top border, and 3px
+           Warm Bronze (#9C7A4C) bottom accent trim.
            ================================================================= */
         .header-box {
             background: linear-gradient(135deg, #FFFFFF 0%, #EFE8D8 100%);
-            padding: 38px 28px;
+            padding: 18px 24px;
             border-radius: 16px;
             text-align: center;
             border: 1px solid var(--brand-silver);
             border-top: 6px solid var(--brand-primary);
             border-bottom: 3px solid var(--brand-accent);
             box-shadow: 0 8px 24px rgba(38, 78, 73, 0.08);
-            margin-bottom: 28px;
+            margin-bottom: 20px;
         }
         .header-box h1 {
-            font-size: 2.5rem !important;
-            margin-bottom: 6px !important;
+            font-size: 2.15rem !important;
+            margin-bottom: 4px !important;
         }
         .header-box p {
             color: var(--brand-accent) !important; /* Subtitle in Warm Bronze (#9C7A4C) */
             font-weight: 500;
-            font-size: 1.05rem;
+            font-size: 0.98rem;
+            margin-bottom: 0 !important;
         }
 
         /* =================================================================
@@ -190,22 +196,22 @@ def apply_global_styles():
             border-bottom-color: var(--brand-accent) !important;
         }
 
-/* =================================================================
-   13. INPUT FIELDS & DROPDOWNS
-   ================================================================ */
-div[data-baseweb="select"] {
-    border-radius: 10px !important;
-    border: 1px solid var(--brand-primary) !important;
-    background-color: #FFFFFF !important;
-}
+        /* =================================================================
+           13. INPUT FIELDS & DROPDOWNS
+           ================================================================= */
+        div[data-baseweb="select"] {
+            border-radius: 10px !important;
+            border: 1px solid var(--brand-primary) !important;
+            background-color: #FFFFFF !important;
+        }
 
-/* Style the label above every select box globally */
-div[data-testid="stSelectbox"] label p,
-[data-testid="stSelectbox"] label {
-    font-weight: 700 !important;
-    color: var(--brand-primary) !important;
-    font-size: 1.05rem !important;
-}
+        /* Style the label above every select box globally */
+        div[data-testid="stSelectbox"] label p,
+        [data-testid="stSelectbox"] label {
+            font-weight: 700 !important;
+            color: var(--brand-primary) !important;
+            font-size: 1.05rem !important;
+        }
 
         /* =================================================================
            14. HORIZONTAL SECTION DIVIDERS
