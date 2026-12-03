@@ -5,9 +5,9 @@ import re
 # ==========================================
 # Update APP_NAME and taglines in this one place to reflect across pages
 # that import from site_config.py.
-APP_NAME = "Mel's Bible Apps"
-APP_TAGLINE = "Read, Research, &amp; Stay Centered on God's Word"
-APP_FOOTER_TAGLINE = "Read, Research &amp; Grow in Scripture"
+APP_NAME = "Mel's Goods"
+APP_TAGLINE = "Study, Play, Grow in the Word. Shop the Goods."
+APP_FOOTER_TAGLINE = "Daily Tools, Games, and Study for the Word. Goods for Your Walk."
 
 
 def name_to_anchor(text: str) -> str:
