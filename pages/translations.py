@@ -334,6 +334,11 @@ if verse_query and active_codes:
                     st.session_state.selected_tags.append(final_tag)
                 st.rerun()
 
+        custom_tags = [t for t in st.session_state.available_tags if t not in DEFAULT_TAGS]
+        if custom_tags:
+            st.markdown("**Added Tags:**")
+            st.markdown("\n".join(f"- {tag}" for tag in custom_tags))
+
         if st.button("💾 Save Verse & Notes", use_container_width=True):
             if user_notes.strip():
                 tags_list = list(st.session_state.selected_tags)
