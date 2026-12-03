@@ -97,9 +97,13 @@ with ver_col2:
         index=list(TRANSLATIONS.keys()).index(st.session_state.selected_version),
     )
 
-# Save the user's latest translation selection and extract the short code (e.g., "KJV", "BSB")
-st.session_state.selected_version = version
-ver_code = version.split(" ")[0]
+    # Save the user's latest translation selection and extract the short code (e.g., "KJV", "BSB")
+    st.session_state.selected_version = version
+    ver_code = version.split(" ")[0]
+
+    # Go Deeper button right underneath the translation dropdown
+    if st.button("⚖️ Go Deeper — Compare Translations", use_container_width=True):
+        st.switch_page("pages/translations.py")
 
 # Load only the selected translation DataFrame into memory for use across the rest of the page
 df = load_bible_data(TRANSLATIONS[version])
