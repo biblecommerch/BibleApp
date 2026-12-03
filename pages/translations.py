@@ -1,4 +1,5 @@
 import re
+from pathlib import Path
 import pandas as pd
 import streamlit as st
 from styles import apply_global_styles
@@ -7,25 +8,68 @@ from auth_helper import render_sidebar_auth
 # ==========================================
 # PAGE CONFIGURATION & STYLING
 # ==========================================
-st.set_page_config(page_title="Bible Translations | Bible Focus", page_icon="📖", layout="centered")
+st.set_page_config(page_title="Bible Translations | Mel's Bible Apps", page_icon="📖", layout="centered")
 apply_global_styles()
 render_sidebar_auth()
 
 st.markdown(
     """
     <style>
+    /* Keep 2-column card rows and 4-arrow button rows side-by-side on mobile & web */
+    [data-testid="stHorizontalBlock"] {
+        flex-wrap: nowrap !important;
+        gap: 0.45rem !important;
+    }
+    [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+        min-width: 0 !important;
+        flex: 1 1 0% !important;
+    }
+
+    /* Compact arrow buttons so all 4 fit cleanly under narrow mobile cards */
+    [data-testid="stHorizontalBlock"] [data-testid="stBaseButton-secondary"] {
+        padding: 0.25rem 0.1rem !important;
+        min-height: 2rem !important;
+        font-size: 0.85rem !important;
+    }
+
     /* Notepad Card Styling */
     .notepad-card {
         background-color: #FFFFFF;
         border: 1px solid #E2D9C8;
         border-radius: 12px;
-        padding: 18px;
-        margin-bottom: 15px;
+        padding: 16px;
+        margin-bottom: 8px;
         box-shadow: 0 4px 6px rgba(0,0,0,0.04);
-        min-height: 180px;
+        min-height: 185px;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
+    }
+    .card-title {
+        margin: 0 0 8px 0;
+        font-weight: bold;
+        color: #5C4B37;
+        font-size: 1.0em;
+        line-height: 1.25;
+    }
+    .card-verse {
+        margin: 0;
+        font-size: 0.98em;
+        font-style: italic;
+        line-height: 1.45;
+    }
+
+    @media (max-width: 480px) {
+        .notepad-card {
+            padding: 11px;
+            min-height: 200px;
+        }
+        .card-title {
+            font-size: 0.88em;
+        }
+        .card-verse {
+            font-size: 0.86em;
+        }
     }
     </style>
     """,
@@ -86,16 +130,33 @@ PROFILES = {
     },
 }
 
+def _resolve_data_path(csv_filename):
+    local_path = Path(csv_filename)
+    if local_path.exists():
+        return local_path
+    root_path = Path(__file__).resolve().parent.parent / csv_filename
+    return root_path if root_path.exists() else local_path
+
 @st.cache_data
 def load_bible_data(csv_filename):
     try:
-        return pd.read_csv(csv_filename)
+        resolved = _resolve_data_path(csv_filename)
+        df = pd.read_csv(resolved)
+        df.columns = [col.strip() for col in df.columns]
+        return df
     except Exception:
         return None
 
 # Initialize Session State for Active Translations Order
 if "active_order" not in st.session_state:
     st.session_state.active_order = ["KJV", "ASV", "BSB"]
+
+# Include translation chosen on Home page when arriving via "Go Deeper"
+if "selected_version" in st.session_state and "home_synced_ver" not in st.session_state:
+    home_code = st.session_state.selected_version.split(" ")[0]
+    if home_code in TRANSLATIONS and home_code not in st.session_state.active_order:
+        st.session_state.active_order.insert(0, home_code)
+    st.session_state.home_synced_ver = True
 
 # ==========================================
 # HEADER
@@ -124,26 +185,31 @@ verse_query = st.text_input(
 # 2. TRANSLATION CHECKBOXES SELECTOR
 # ==========================================
 st.write("Select which translations to display:")
-cols = st.columns(len(TRANSLATIONS))
+chk_cols = st.columns(len(TRANSLATIONS))
 
-new_active_order = []
-for idx, (code, csv_file) in enumerate(TRANSLATIONS.items()):
+def toggle_translation(code):
+    if st.session_state[f"chk_{code}"]:
+        if code not in st.session_state.active_order:
+            st.session_state.active_order.append(code)
+    else:
+        if code in st.session_state.active_order:
+            st.session_state.active_order.remove(code)
+
+for idx, code in enumerate(TRANSLATIONS.keys()):
     is_currently_active = code in st.session_state.active_order
-    with cols[idx]:
-        # Checkbox clearly shows checked/unchecked state
-        checked = st.checkbox(code, value=is_currently_active, key=f"chk_{code}")
-        if checked:
-            new_active_order.append(code)
+    with chk_cols[idx]:
+        st.checkbox(
+            code,
+            value=is_currently_active,
+            key=f"chk_{code}",
+            on_change=toggle_translation,
+            args=(code,),
+        )
 
-# Update session state if selection changed
-if new_active_order != st.session_state.active_order:
-    st.session_state.active_order = new_active_order
-    st.rerun()
-    
 # ==========================================
 # 3. TWO-COLUMN NOTEPAD GRID (WITH CONTROLS)
 # ==========================================
-active_codes = st.session_state.active_order
+active_codes = list(st.session_state.active_order)
 
 if verse_query and active_codes:
     match = re.match(r"^\s*([1-3]?\s*[A-Za-z]+)\s+(\d+):(\d+)\s*$", verse_query)
@@ -151,17 +217,17 @@ if verse_query and active_codes:
         b_name, c_num, v_num = match.group(1).strip(), int(match.group(2)), int(match.group(3))
         st.write("")
 
-        # Render cards in a clean 2-column grid based on active ordering
+        # Render cards in a 2-column grid on both web and mobile
         for i in range(0, len(active_codes), 2):
-            cols = st.columns(2)
+            grid_cols = st.columns(2)
             for j in range(2):
                 idx = i + j
                 if idx < len(active_codes):
                     code = active_codes[idx]
                     csv_file = TRANSLATIONS[code]
                     full_title = FULL_NAMES[code]
-                    
-                    with cols[j]:
+
+                    with grid_cols[j]:
                         df = load_bible_data(csv_file)
                         verse_text = "Verse not found in this translation."
                         if df is not None and not df.empty:
@@ -182,8 +248,8 @@ if verse_query and active_codes:
                             f"""
                             <div class="notepad-card">
                                 <div>
-                                    <p style="margin: 0 0 8px 0; font-weight: bold; color: #5C4B37; font-size: 1.05em;">{full_title}</p>
-                                    <p style="margin: 0 0 12px 0; font-size: 1.05em; font-style: italic;">"{verse_text}"</p>
+                                    <p class="card-title">{full_title}</p>
+                                    <p class="card-verse">"{verse_text}"</p>
                                 </div>
                             </div>
                             """,
@@ -219,7 +285,7 @@ if verse_query and active_codes:
         st.markdown("---")
         st.subheader("📝 Personal Study Notes")
         st.write(f"Jot down your thoughts and takeaways for **{verse_query}**:")
-        
+
         user_notes = st.text_area(
             "Study Notes:",
             placeholder="Type your personal insights or observations here...",
@@ -229,12 +295,12 @@ if verse_query and active_codes:
         selected_themes = st.pills(
             "Tag Note Theme:",
             [
-                "Faith", "Grace", "Mercy", "Salvation", "Redemption", 
+                "Faith", "Grace", "Mercy", "Salvation", "Redemption",
                 "Holiness", "Righteousness", "Truth", "Glory",
-                "Wisdom", "Guidance", "Obedience", "Discipline", 
+                "Wisdom", "Guidance", "Obedience", "Discipline",
                 "Patience", "Humility", "Discernment",
-                "Peace", "Comfort", "Hope", "Joy", 
-                "Strength", "Courage", "Rest", "Refuge", 
+                "Peace", "Comfort", "Hope", "Joy",
+                "Strength", "Courage", "Rest", "Refuge",
                 "Healing", "Provision"
             ],
             selection_mode="multi"
@@ -250,7 +316,7 @@ if verse_query and active_codes:
     else:
         st.info("Tip: Use the format **Book Chapter:Verse** (for example: `John 3:16`).")
 elif not active_codes:
-    st.warning("Please select at least one translation button above to display your cards.")
+    st.warning("Please select at least one translation checkbox above to display your cards.")
 
 st.markdown("---")
 if st.button("← Back to Home", use_container_width=True):
