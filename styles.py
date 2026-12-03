@@ -46,7 +46,7 @@ def apply_global_styles():
         [data-testid="stAppViewBlockContainer"],
         .stApp .main .block-container,
         .block-container {
-            padding-top: 1rem !important;
+            padding-top: 2.5rem !important;
         }
         [data-testid="stHeader"] {
             height: 2.75rem !important;
