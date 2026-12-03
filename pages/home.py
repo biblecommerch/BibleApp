@@ -75,11 +75,12 @@ def _is_valid_email(email):
 # 1. HEADER & BIBLE VERSIONS
 # ==========================================
 # Renders the main title header box at the top of the home page
+tagline_html = APP_TAGLINE.replace(". Shop the Goods.", ".<br>Shop the Goods.")
 st.markdown(
     f"""
     <div class="header-box">
         <h1 style="margin:0;">{APP_NAME}</h1>
-        <p style="margin-top:5px;">{APP_TAGLINE}</p>
+        <p style="margin-top:5px; text-align:center;">{tagline_html}</p>
     </div>
     """,
     unsafe_allow_html=True,
