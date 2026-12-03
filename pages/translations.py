@@ -279,9 +279,26 @@ if verse_query and active_codes:
                                 st.session_state.active_order = active_codes
                                 st.rerun()
 
-        # ==========================================
+# ==========================================
         # 4. PERSONAL STUDY NOTES & EXPANDED THEME TAGS
         # ==========================================
+        DEFAULT_TAGS = [
+            "Faith", "Grace", "Mercy", "Salvation", "Love",
+            "Prayer", "Righteousness", "Truth", "Glory",
+            "Wisdom", "Guidance", "Obedience", "Discipline",
+            "Patience", "Humility", "Discernment",
+            "Peace", "Comfort", "Hope", "Joy",
+            "Strength", "Courage", "Rest", "Refuge",
+            "Healing", "Provision",
+        ]
+
+        if "available_tags" not in st.session_state:
+            st.session_state.available_tags = list(DEFAULT_TAGS)
+        if "selected_tags" not in st.session_state:
+            st.session_state.selected_tags = []
+        if "saved_translation_entries" not in st.session_state:
+            st.session_state.saved_translation_entries = []
+
         st.markdown("---")
         st.subheader("📝 Personal Study Notes")
         st.write(f"Jot down your thoughts and takeaways for **{verse_query}**:")
@@ -289,35 +306,81 @@ if verse_query and active_codes:
         user_notes = st.text_area(
             "Study Notes:",
             placeholder="Type your personal insights or observations here...",
-            label_visibility="collapsed"
+            label_visibility="collapsed",
         )
+
+        new_tag_col, add_tag_col = st.columns([4, 1])
+        with new_tag_col:
+            new_tag_input = st.text_input(
+                "Add a tag name:",
+                placeholder="Type a custom tag and click Add Tag...",
+                key="custom_tag_input",
+            )
+        with add_tag_col:
+            st.write("")
+            if st.button("Add Tag", key="add_tag_btn", use_container_width=True):
+                cleaned_tag = " ".join(new_tag_input.strip().split()).title()
+                if cleaned_tag:
+                    existing_map = {t.lower(): t for t in st.session_state.available_tags}
+                    final_tag = existing_map.get(cleaned_tag.lower(), cleaned_tag)
+                    if final_tag not in st.session_state.available_tags:
+                        st.session_state.available_tags.append(final_tag)
+                    if final_tag not in st.session_state.selected_tags:
+                        st.session_state.selected_tags.append(final_tag)
+                    st.rerun()
 
         selected_themes = st.pills(
             "Tag Note Theme:",
-            [
-                "Faith", "Grace", "Mercy", "Salvation", "Redemption",
-                "Holiness", "Righteousness", "Truth", "Glory",
-                "Wisdom", "Guidance", "Obedience", "Discipline",
-                "Patience", "Humility", "Discernment",
-                "Peace", "Comfort", "Hope", "Joy",
-                "Strength", "Courage", "Rest", "Refuge",
-                "Healing", "Provision"
-            ],
-            selection_mode="multi"
+            st.session_state.available_tags,
+            default=st.session_state.selected_tags,
+            selection_mode="multi",
+            key="note_theme_pills",
         )
+        st.session_state.selected_tags = list(selected_themes) if selected_themes else []
 
         if st.button("💾 Save Verse & Notes", use_container_width=True):
             if user_notes.strip():
-                themes_str = ", ".join(selected_themes) if selected_themes else "None"
-                st.success(f"Successfully saved {verse_query} with tags [{themes_str}] and your study notes!")
+                tags_list = list(st.session_state.selected_tags)
+                themes_str = ", ".join(tags_list) if tags_list else "None"
+                layout_snapshot = list(active_codes)
+
+                entry = {
+                    "verse": verse_query.strip(),
+                    "notes": user_notes.strip(),
+                    "tags": tags_list,
+                    "card_order": layout_snapshot,
+                }
+                st.session_state.saved_translation_entries.insert(0, entry)
+                st.success(
+                    f"Saved {verse_query} with tags [{themes_str}] and layout ({' → '.join(layout_snapshot)}) for this session."
+                )
             else:
                 st.warning("Please add some notes before saving.")
+
+        if st.session_state.saved_translation_entries:
+            st.markdown("### 📌 Saved Notes, Tags & Layouts")
+            for idx_entry, item in enumerate(st.session_state.saved_translation_entries):
+                tags_display = ", ".join(item["tags"]) if item["tags"] else "None"
+                order_display = " → ".join(item["card_order"]) if item["card_order"] else "Default"
+                st.markdown(f"**{item['verse']}** — *Layout:* `{order_display}`")
+                st.write(item["notes"])
+                st.caption(f"Tags: {tags_display}")
+                if st.button("↩ Load This Card Layout", key=f"restore_layout_{idx_entry}"):
+                    st.session_state.active_order = list(item["card_order"])
+                    for code_key in TRANSLATIONS.keys():
+                        st.session_state[f"chk_{code_key}"] = code_key in item["card_order"]
+                    st.rerun()
+                st.markdown("---")
 
     else:
         st.info("Tip: Use the format **Book Chapter:Verse** (for example: `John 3:16`).")
 elif not active_codes:
     st.warning("Please select at least one translation checkbox above to display your cards.")
 
+# ==========================================
+# 5. PAGE NAVIGATION FOOTER
+# ==========================================
+# Note: Separate bottom navigation block so returning to Home stays independent of study notes.
 st.markdown("---")
 if st.button("← Back to Home", use_container_width=True):
     st.switch_page("pages/home.py")
