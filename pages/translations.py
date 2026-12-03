@@ -164,7 +164,7 @@ if "selected_version" in st.session_state and "home_synced_ver" not in st.sessio
 st.markdown(
     """
     <div class="header-box">
-        <h1 style="margin:0;">Bible Translations</h1>
+        <h1 style="margin:0;">Verse Versions</h1>
         <p style="margin-top:5px;">Compare and study your favorite verse across multiple translations.</p>
     </div>
     """,
@@ -174,7 +174,7 @@ st.markdown(
 # ==========================================
 # 1. VERSE SEARCH (CLEAN INPUT)
 # ==========================================
-st.subheader("⚖️ Compare Any Verse")
+st.subheader("⚖️ Look Up a Verse")
 verse_query = st.text_input(
     "Enter Verse Reference:",
     value="John 3:16",
