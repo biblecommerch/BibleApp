@@ -92,8 +92,8 @@ if "selected_version" not in st.session_state:
 
 ver_col1, ver_col2, ver_col3 = st.columns([1, 2, 1])
 with ver_col2:
-    version = st.selectbox(
-        "Choose Your Preferred Bible Translation\n\n:small[Updates All Home Page Features]",
+version = st.selectbox(
+        "Choose Your Preferred Bible Translation\n\n:small[<sub>Updates All Home Page Features</sub>]",
         options=list(TRANSLATIONS.keys()),
         index=list(TRANSLATIONS.keys()).index(st.session_state.selected_version),
     )
