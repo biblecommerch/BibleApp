@@ -259,12 +259,12 @@ if verse_query and active_codes:
                         # Directional Controls (Left, Right, Up, Down)
                         c_l, c_r, c_u, c_d = st.columns(4)
                         with c_l:
-                            if idx > 0 and st.button("◀", key=f"left_{code}_{idx}", use_container_width=True, help="Move Left"):
+                            if idx > 0 and idx % 2 == 1 and st.button("◀", key=f"left_{code}_{idx}", use_container_width=True, help="Move Left"):
                                 active_codes[idx], active_codes[idx - 1] = active_codes[idx - 1], active_codes[idx]
                                 st.session_state.active_order = active_codes
                                 st.rerun()
                         with c_r:
-                            if idx < len(active_codes) - 1 and st.button("▶", key=f"right_{code}_{idx}", use_container_width=True, help="Move Right"):
+                            if idx < len(active_codes) - 1 and idx % 2 == 0 and st.button("▶", key=f"right_{code}_{idx}", use_container_width=True, help="Move Right"):
                                 active_codes[idx], active_codes[idx + 1] = active_codes[idx + 1], active_codes[idx]
                                 st.session_state.active_order = active_codes
                                 st.rerun()
