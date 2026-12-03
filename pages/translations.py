@@ -8,7 +8,7 @@ from auth_helper import render_sidebar_auth
 # ==========================================
 # PAGE CONFIGURATION & STYLING
 # ==========================================
-st.set_page_config(page_title="Bible Translations | Mel's Bible Apps", page_icon="📖", layout="centered")
+st.set_page_config(page_title="Verse Versions | Mel's Bible Apps", page_icon="⚖️", layout="centered")
 apply_global_styles()
 render_sidebar_auth()
 
