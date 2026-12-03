@@ -309,26 +309,6 @@ if verse_query and active_codes:
             label_visibility="collapsed",
         )
 
-        new_tag_col, add_tag_col = st.columns([4, 1])
-        with new_tag_col:
-            new_tag_input = st.text_input(
-                "Add a tag name:",
-                placeholder="Type a custom tag and click Add Tag...",
-                key="custom_tag_input",
-            )
-        with add_tag_col:
-            st.write("")
-            if st.button("Add Tag", key="add_tag_btn", use_container_width=True):
-                cleaned_tag = " ".join(new_tag_input.strip().split()).title()
-                if cleaned_tag:
-                    existing_map = {t.lower(): t for t in st.session_state.available_tags}
-                    final_tag = existing_map.get(cleaned_tag.lower(), cleaned_tag)
-                    if final_tag not in st.session_state.available_tags:
-                        st.session_state.available_tags.append(final_tag)
-                    if final_tag not in st.session_state.selected_tags:
-                        st.session_state.selected_tags.append(final_tag)
-                    st.rerun()
-
         selected_themes = st.pills(
             "Tag Note Theme:",
             st.session_state.available_tags,
@@ -337,6 +317,22 @@ if verse_query and active_codes:
             key="note_theme_pills",
         )
         st.session_state.selected_tags = list(selected_themes) if selected_themes else []
+
+        new_tag_input = st.text_input(
+            "Add a tag name:",
+            placeholder="Type a custom tag and click Add Tag...",
+            key="custom_tag_input",
+        )
+        if st.button("Add Tag", key="add_tag_btn", use_container_width=True):
+            cleaned_tag = " ".join(new_tag_input.strip().split()).title()
+            if cleaned_tag:
+                existing_map = {t.lower(): t for t in st.session_state.available_tags}
+                final_tag = existing_map.get(cleaned_tag.lower(), cleaned_tag)
+                if final_tag not in st.session_state.available_tags:
+                    st.session_state.available_tags.append(final_tag)
+                if final_tag not in st.session_state.selected_tags:
+                    st.session_state.selected_tags.append(final_tag)
+                st.rerun()
 
         if st.button("💾 Save Verse & Notes", use_container_width=True):
             if user_notes.strip():
@@ -371,11 +367,6 @@ if verse_query and active_codes:
                         st.session_state[f"chk_{code_key}"] = code_key in item["card_order"]
                     st.rerun()
                 st.markdown("---")
-
-    else:
-        st.info("Tip: Use the format **Book Chapter:Verse** (for example: `John 3:16`).")
-elif not active_codes:
-    st.warning("Please select at least one translation checkbox above to display your cards.")
 
 # ==========================================
 # 5. PAGE NAVIGATION FOOTER
