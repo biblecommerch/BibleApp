@@ -336,8 +336,26 @@ if verse_query and active_codes:
 
         custom_tags = [t for t in st.session_state.available_tags if t not in DEFAULT_TAGS]
         if custom_tags:
-            st.markdown("**Added Tags:**")
-            st.markdown("\n".join(f"- {tag}" for tag in custom_tags))
+            st.caption("Custom tags (click × to remove):")
+            for tag_idx, custom_tag in enumerate(custom_tags):
+                pill_col, del_col = st.columns([5, 1])
+                with pill_col:
+                    st.markdown(
+                        f"<span style='display:inline-block;padding:4px 12px;border-radius:999px;"
+                        f"background-color:#F3ECE0;border:1px solid #D8CBB5;color:#4A3B2C;font-size:0.9rem;'>"
+                        f"{custom_tag}</span>",
+                        unsafe_allow_html=True,
+                    )
+                with del_col:
+                    if st.button("×", key=f"del_tag_{tag_idx}_{custom_tag}", help=f"Remove {custom_tag}"):
+                        st.session_state.available_tags = [
+                            t for t in st.session_state.available_tags if t != custom_tag
+                        ]
+                        st.session_state.selected_tags = [
+                            t for t in st.session_state.selected_tags if t != custom_tag
+                        ]
+                        st.session_state.note_theme_pills = list(st.session_state.selected_tags)
+                        st.rerun()
 
         if st.button("💾 Save Verse & Notes", use_container_width=True):
             if user_notes.strip():
