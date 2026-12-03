@@ -33,19 +33,26 @@ def apply_global_styles():
             --text-muted: #5C6268;         /* Subtitles & Captions (Muted Slate) */
         }
 
-        /* =================================================================
-           3. MAIN APP BACKGROUND, TOP SPACING & DEFAULT BODY TEXT
-           Sets the parchment background color (#F7F3EA), trims excess top
-           spacing above the first block across pages, and sets base font.
-           ================================================================= */
-        .stApp {
-            background-color: var(--bg-parchment);
-            color: var(--text-ink);
-            font-family: 'Inter', sans-serif;
-        }
-        .stApp .main .block-container {
-            padding-top: 1.5rem !important;
-        }
+/* =================================================================
+   3. MAIN APP BACKGROUND, TOP SPACING & DEFAULT BODY TEXT
+   Sets the parchment background color (#F7F3EA), trims excess top
+   spacing above the first block across pages, and sets base font.
+   ================================================================= */
+.stApp {
+    background-color: var(--bg-parchment);
+    color: var(--text-ink);
+    font-family: 'Inter', sans-serif;
+}
+[data-testid="stAppViewBlockContainer"],
+.stApp .main .block-container,
+.block-container {
+    padding-top: 1rem !important;
+}
+[data-testid="stHeader"] {
+    height: 2.75rem !important;
+    min-height: 2.75rem !important;
+    background: transparent !important;
+}
 
         /* =================================================================
            4. SECTION HEADINGS (H1, H2, H3, H4)
