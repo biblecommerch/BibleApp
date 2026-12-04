@@ -493,9 +493,9 @@ if not active_email:
     # Shown when no email is entered: visit notice, unlabelled email input (Enter works),
     # submit button, and non-underlined Privacy Policy link pointing to /privacy
     st.caption(
-        "↻ With this button your verse layout, notes, and tags are only saved for this visit. "
-        "Don't lose your work. Enter your email below to save your progress plus get notified "
-        "when new features launch."
+        "The button above only saves your verse layouts, notes and tags for this visit. "
+        "Don't lose your work. Enter your email below to retrieve your progress everytime you visit. Plus get notified "
+        when new features launch."
     )
     st.text_input(
         "Email address",
