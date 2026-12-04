@@ -214,6 +214,87 @@ for idx, code in enumerate(TRANSLATIONS.keys()):
         )
 
 # ==========================================
+# 3. TWO-COLUMN NOTEPAD GRID (WITH CONTROLS)
+# ==========================================
+active_codes = list(st.session_state.active_order)
+
+if verse_query and active_codes:
+    match = re.match(r"^\s*([1-3]?\s*[A-Za-z]+)\s+(\d+):(\d+)\s*$", verse_query)
+    if match:
+        b_name, c_num, v_num = match.group(1).strip(), int(match.group(2)), int(match.group(3))
+        st.write("")
+
+        # Render cards in a 2-column grid on both web and mobile
+        for i in range(0, len(active_codes), 2):
+            grid_cols = st.columns(2)
+            for j in range(2):
+                idx = i + j
+                if idx < len(active_codes):
+                    code = active_codes[idx]
+                    csv_file = TRANSLATIONS[code]
+                    full_title = FULL_NAMES[code]
+
+                    with grid_cols[j]:
+                        df = load_bible_data(csv_file)
+                        verse_text = "Verse not found in this translation."
+                        formatted_book = b_name.title()
+                        verse_ref_inline = f"{formatted_book} {c_num}:{v_num}"
+
+                        # Use lookup_verse_row so Psalm/Psalms names match cleanly
+                        # and DRC shifts KJV/ASV Psalm chapters (10–146) automatically
+                        matched_row, queried_chap = lookup_verse_row(
+                            df, b_name, c_num, v_num, code
+                        )
+                        if matched_row is not None:
+                            t_col = "Text" if "Text" in matched_row.index else "text"
+                            verse_text = matched_row[t_col]
+
+                        # Show the DRC Psalm chapter inline if shifted from KJV/ASV
+                        if queried_chap != c_num:
+                            verse_ref_inline = (
+                                f"{formatted_book} {queried_chap}:{v_num} "
+                                f"(KJV/ASV {formatted_book} {c_num}:{v_num})"
+                            )
+
+                        st.markdown(
+                            f"""
+                            <div class="notepad-card">
+                                <div>
+                                    <p class="card-title">{full_title}</p>
+                                    <p class="card-verse">
+                                        "{verse_text}"
+                                        <span style="font-style: italic; font-weight: normal; color: #5C4B37;"> — {verse_ref_inline}</span>
+                                    </p>
+                                </div>
+                            </div>
+                            """,
+                            unsafe_allow_html=True,
+                        )
+
+                        # Directional Controls (Left, Right, Up, Down)
+                        c_l, c_r, c_u, c_d = st.columns(4)
+                        with c_l:
+                            if idx > 0 and idx % 2 == 1 and st.button("◀", key=f"left_{code}_{idx}", use_container_width=True, help="Move Left"):
+                                active_codes[idx], active_codes[idx - 1] = active_codes[idx - 1], active_codes[idx]
+                                st.session_state.active_order = active_codes
+                                st.rerun()
+                        with c_r:
+                            if idx < len(active_codes) - 1 and idx % 2 == 0 and st.button("▶", key=f"right_{code}_{idx}", use_container_width=True, help="Move Right"):
+                                active_codes[idx], active_codes[idx + 1] = active_codes[idx + 1], active_codes[idx]
+                                st.session_state.active_order = active_codes
+                                st.rerun()
+                        with c_u:
+                            if idx >= 2 and st.button("▲", key=f"up_{code}_{idx}", use_container_width=True, help="Move Up"):
+                                active_codes[idx], active_codes[idx - 2] = active_codes[idx - 2], active_codes[idx]
+                                st.session_state.active_order = active_codes
+                                st.rerun()
+                        with c_d:
+                            if idx < len(active_codes) - 2 and st.button("▼", key=f"down_{code}_{idx}", use_container_width=True, help="Move Down"):
+                                active_codes[idx], active_codes[idx + 2] = active_codes[idx + 2], active_codes[idx]
+                                st.session_state.active_order = active_codes
+                                st.rerun()
+
+# ==========================================
 # 4. PERSONAL STUDY NOTES & EXPANDED THEME TAGS
 # ==========================================
 DEFAULT_TAGS = [
