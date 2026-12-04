@@ -118,22 +118,42 @@ df = load_bible_data(TRANSLATIONS[version])
 st.markdown("### ✨ Daily Verse")
 
 if df is not None and not df.empty:
-    # Uses the current day of the year (1-365) so all visitors see the same verse today,
-    # automatically rendered in whichever Bible translation they currently have selected.
+    # Pick the daily verse reference from KJV first so every translation shows
+    # the exact same passage today (instead of shifting by CSV row count).
+    base_df = load_bible_data(TRANSLATIONS["KJV (King James Version)"])
+    if base_df is None or base_df.empty:
+        base_df = df
+
     day_of_year = datetime.now().timetuple().tm_yday
-    verse_index = day_of_year % len(df)
-    daily_row = df.iloc[verse_index]
-    
-    book = daily_row.get("Book", daily_row.get("book", ""))
-    chapter = daily_row.get("Chapter", daily_row.get("chapter", ""))
-    verse_num = daily_row.get("Verse", daily_row.get("verse", ""))
-    text = daily_row.get("Text", daily_row.get("text", ""))
+    verse_index = day_of_year % len(base_df)
+    base_row = base_df.iloc[verse_index]
+
+    ref_book = str(base_row.get("Book", base_row.get("book", "")))
+    ref_chapter = int(base_row.get("Chapter", base_row.get("chapter", 0)))
+    ref_verse = int(base_row.get("Verse", base_row.get("verse", 0)))
+
+    # Look up that exact verse in the user's active translation (adjusting DRC Psalms if needed)
+    matched_row, queried_chap = lookup_verse_row(
+        df, ref_book, ref_chapter, ref_verse, ver_code
+    )
+    active_row = matched_row if matched_row is not None else base_row
+
+    book = str(active_row.get("Book", active_row.get("book", ref_book)))
+    chapter = int(active_row.get("Chapter", active_row.get("chapter", ref_chapter)))
+    verse_num = int(active_row.get("Verse", active_row.get("verse", ref_verse)))
+    text = active_row.get("Text", active_row.get("text", ""))
+
+    # Note the KJV/ASV reference if DRC shifted a Psalm chapter number
+    if queried_chap != ref_chapter:
+        ref_label = f"{book} {chapter}:{verse_num} ({ver_code} — KJV/ASV {ref_book} {ref_chapter}:{ref_verse})"
+    else:
+        ref_label = f"{book} {chapter}:{verse_num} ({ver_code})"
 
     st.markdown(
         f"""
         <div class="card">
             <p style="font-size: 1.15em;"><b>"{text}"</b></p>
-            <p style="margin-bottom: 12px;">— {book} {chapter}:{verse_num} ({ver_code})</p>
+            <p style="margin-bottom: 12px;">— {ref_label}</p>
             <hr style="border: 0; border-top: 1px solid #E2D9C8; margin: 10px 0;">
             <p style="margin: 0; font-size: 0.95em;">
                 <b>Daily Reflection &amp; Encouragement:</b> Every passage of Scripture reminds us of God's faithfulness and purposeful guidance. Take a quiet moment today to reflect on how {book} {chapter}:{verse_num} speaks into your current walk, trusting that God's Word brings clarity and strength for each step ahead.
