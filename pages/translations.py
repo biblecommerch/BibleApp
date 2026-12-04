@@ -347,6 +347,12 @@ def _add_custom_tag():
     st.session_state.custom_tag_input = ""
 
 
+def _restore_card_layout(order_list):
+    st.session_state.active_order = list(order_list)
+    for code_key in TRANSLATIONS.keys():
+        st.session_state[f"chk_{code_key}"] = code_key in order_list
+
+
 st.markdown("---")
 st.subheader("📝 Personal Study Notes")
 st.write(f"Jot down your thoughts and takeaways for **{verse_query}**:")
@@ -384,7 +390,6 @@ st.button(
 if st.button("💾 Save Verse & Notes", use_container_width=True):
     if user_notes.strip():
         tags_list = list(st.session_state.selected_tags)
-        themes_str = ", ".join(tags_list) if tags_list else "None"
         layout_snapshot = list(active_codes)
         entry = {
             "verse": verse_query.strip(),
@@ -393,25 +398,33 @@ if st.button("💾 Save Verse & Notes", use_container_width=True):
             "card_order": layout_snapshot,
         }
         st.session_state.saved_translation_entries.insert(0, entry)
-        st.success(
-            f"Saved {verse_query} with tags [{themes_str}] and layout ({' → '.join(layout_snapshot)}) for this session."
-        )
     else:
         st.warning("Please add some notes before saving.")
 
+st.markdown("---")
+
 if st.session_state.saved_translation_entries:
-    st.markdown("### 📌 Saved Notes, Tags & Layouts")
+    st.markdown("### 📌 Your Saved Verse Versions")
+    pill_style = (
+        "display:inline-block; background-color:#EFE9DC; color:#3B3228; "
+        "border:1px solid #D6CBB7; border-radius:999px; padding:2px 10px; "
+        "font-size:0.82rem; font-weight:500; margin:2px 4px 2px 0;"
+    )
     for idx_entry, item in enumerate(st.session_state.saved_translation_entries):
-        tags_display = ", ".join(item["tags"]) if item["tags"] else "None"
         order_display = " → ".join(item["card_order"]) if item["card_order"] else "Default"
-        st.markdown(f"**{item['verse']}** — *Layout:* `{order_display}`")
+        st.markdown(f"**{item['verse']}** `{order_display}`")
         st.write(item["notes"])
-        st.caption(f"Tags: {tags_display}")
-        if st.button("↩ Load This Card Layout", key=f"restore_layout_{idx_entry}"):
-            st.session_state.active_order = list(item["card_order"])
-            for code_key in TRANSLATIONS.keys():
-                st.session_state[f"chk_{code_key}"] = code_key in item["card_order"]
-            st.rerun()
+        if item["tags"]:
+            pills_html = "".join(
+                f'<span style="{pill_style}">{tag_name}</span>' for tag_name in item["tags"]
+            )
+            st.markdown(f"<div>{pills_html}</div>", unsafe_allow_html=True)
+        st.button(
+            "↩ Load This Card Layout",
+            key=f"restore_layout_{idx_entry}",
+            on_click=_restore_card_layout,
+            args=(item["card_order"],),
+        )
 
 st.markdown("---")
 
