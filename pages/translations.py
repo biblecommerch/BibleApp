@@ -304,35 +304,15 @@ if verse_query and active_codes:
 # ==========================================
 # 4. PERSONAL STUDY NOTES & EXPANDED THEME TAGS
 # ==========================================
+# Default theme tag options shown for tagging study notes
 DEFAULT_TAGS = [
-    "Faith",
-    "Grace",
-    "Mercy",
-    "Salvation",
-    "Love",
-    "Prayer",
-    "Righteousness",
-    "Truth",
-    "Glory",
-    "Wisdom",
-    "Guidance",
-    "Obedience",
-    "Discipline",
-    "Patience",
-    "Humility",
-    "Discernment",
-    "Peace",
-    "Comfort",
-    "Hope",
-    "Joy",
-    "Strength",
-    "Courage",
-    "Rest",
-    "Refuge",
-    "Healing",
-    "Provision",
+    "Faith", "Grace", "Mercy", "Salvation", "Love", "Prayer", "Righteousness",
+    "Truth", "Glory", "Wisdom", "Guidance", "Obedience", "Discipline",
+    "Patience", "Humility", "Discernment", "Peace", "Comfort", "Hope", "Joy",
+    "Strength", "Courage", "Rest", "Refuge", "Healing", "Provision",
 ]
 
+# Initialize tag choices, selected tags, saved entries list, and note text state in session
 if "available_tags" not in st.session_state:
     st.session_state.available_tags = list(DEFAULT_TAGS)
 if "selected_tags" not in st.session_state:
@@ -342,8 +322,46 @@ if "saved_translation_entries" not in st.session_state:
 if "study_notes_area" not in st.session_state:
     st.session_state.study_notes_area = ""
 
+# Initialize email session tracking, email-keyed entry store, and switch-warning state
+if "user_email" not in st.session_state:
+    st.session_state.user_email = ""
+if "saved_entries_by_email" not in st.session_state:
+    st.session_state.saved_entries_by_email = {}
+if "confirm_clear_email" not in st.session_state:
+    st.session_state.confirm_clear_email = False
+
+
+def _normalize_email(raw_email: str) -> str:
+    # Clean spaces and lowercase the email so lookups match reliably
+    return (raw_email or "").strip().lower()
+
+
+def _load_entries_for_email(email: str):
+    # Fetch saved items keyed by email (swap body for a database query once wired up)
+    clean_email = _normalize_email(email)
+    if not clean_email:
+        return []
+    return [dict(item) for item in st.session_state.saved_entries_by_email.get(clean_email, [])]
+
+
+def _save_entry_for_active_email(entry_payload: dict):
+    # Add entry to the current session list and key a copy by active email if set
+    st.session_state.saved_translation_entries.insert(0, entry_payload)
+    active_email = _normalize_email(st.session_state.user_email)
+    if active_email:
+        existing = st.session_state.saved_entries_by_email.setdefault(active_email, [])
+        existing.insert(0, dict(entry_payload))
+
+
+def _switch_or_clear_email_session():
+    # Clear current email and visible session list for shared-device privacy while keeping email-keyed items
+    st.session_state.user_email = ""
+    st.session_state.saved_translation_entries = []
+    st.session_state.confirm_clear_email = False
+
 
 def _add_custom_tag():
+    # Format and add a typed tag to available options and active selection, then clear the input
     raw_val = st.session_state.get("custom_tag_input", "")
     cleaned_tag = " ".join(raw_val.strip().split()).title()
     if cleaned_tag:
@@ -353,40 +371,42 @@ def _add_custom_tag():
             st.session_state.available_tags.append(final_tag)
         if final_tag not in st.session_state.selected_tags:
             st.session_state.selected_tags.append(final_tag)
-    st.session_state.custom_tag_input = ""
+        st.session_state.custom_tag_input = ""
 
 
 def _restore_saved_entry(entry_data):
+    # Restore saved card order, checkboxes, note text, and theme tags back into the main view
     restored_order = list(entry_data.get("card_order") or TRANSLATIONS.keys())
     st.session_state.active_order = restored_order
     st.session_state.sync_checkboxes_from_order = True
     st.session_state.pending_restore_note = entry_data.get("notes", "")
     st.session_state.pending_restore_tags = list(entry_data.get("tags") or [])
+    if "pending_restore_note" in st.session_state:
+        st.session_state.study_notes_area = st.session_state.pop("pending_restore_note")
+    if "pending_restore_tags" in st.session_state:
+        restored_tags = st.session_state.pop("pending_restore_tags")
+        existing_map = {t.lower(): t for t in st.session_state.available_tags}
+        normalized_tags = []
+        for raw_tag in restored_tags:
+            cleaned = " ".join(str(raw_tag).strip().split()).title()
+            if not cleaned:
+                continue
+            matched_tag = existing_map.get(cleaned.lower(), cleaned)
+            if matched_tag not in st.session_state.available_tags:
+                st.session_state.available_tags.append(matched_tag)
+                existing_map[matched_tag.lower()] = matched_tag
+            if matched_tag not in normalized_tags:
+                normalized_tags.append(matched_tag)
+        st.session_state.selected_tags = normalized_tags
+        st.session_state.note_theme_pills = list(normalized_tags)
 
 
-if "pending_restore_note" in st.session_state:
-    st.session_state.study_notes_area = st.session_state.pop("pending_restore_note")
-
-if "pending_restore_tags" in st.session_state:
-    restored_tags = st.session_state.pop("pending_restore_tags")
-    existing_map = {t.lower(): t for t in st.session_state.available_tags}
-    normalized_tags = []
-    for raw_tag in restored_tags:
-        cleaned = " ".join(str(raw_tag).strip().split()).title()
-        if not cleaned:
-            continue
-        matched_tag = existing_map.get(cleaned.lower(), cleaned)
-        if matched_tag not in st.session_state.available_tags:
-            st.session_state.available_tags.append(matched_tag)
-            existing_map[matched_tag.lower()] = matched_tag
-        if matched_tag not in normalized_tags:
-            normalized_tags.append(matched_tag)
-    st.session_state.selected_tags = normalized_tags
-    st.session_state.note_theme_pills = list(normalized_tags)
-
+# Divider and heading for the Personal Study Notes area
 st.markdown("---")
 st.subheader("📝 Personal Study Notes")
 st.write(f"Jot down your thoughts and takeaways for **{verse_query}**:")
+
+# Multi-line text area where the user writes study notes for the current verse
 user_notes = st.text_area(
     "Study Notes:",
     placeholder="Type your personal insights or observations here...",
@@ -394,12 +414,10 @@ user_notes = st.text_area(
     key="study_notes_area",
 )
 
-valid_defaults = [
-    t for t in st.session_state.selected_tags if t in st.session_state.available_tags
-]
+# Multi-select theme pills synced with selected_tags
+valid_defaults = [t for t in st.session_state.selected_tags if t in st.session_state.available_tags]
 if "note_theme_pills" not in st.session_state:
     st.session_state.note_theme_pills = list(valid_defaults)
-
 selected_themes = st.pills(
     "Tag Note Theme:",
     st.session_state.available_tags,
@@ -408,20 +426,17 @@ selected_themes = st.pills(
 )
 st.session_state.selected_tags = list(selected_themes) if selected_themes else []
 
+# Custom tag input and Add Tag button
 st.text_input(
     "Add a tag name:",
     placeholder="Type a tag name and press Enter or click Add Tag",
     key="custom_tag_input",
     on_change=_add_custom_tag,
 )
-st.button(
-    "Add Tag",
-    key="add_tag_btn",
-    use_container_width=True,
-    on_click=_add_custom_tag,
-)
+st.button("Add Tag", key="add_tag_btn", use_container_width=True, on_click=_add_custom_tag)
 
-if st.button("💾 Save Verse & Notes", use_container_width=True):
+# Save button capturing current verse, notes, selected tags, and translation card order
+if st.button("Save Verse Layout, Notes, & Tags", key="save_verse_layout_notes_tags_btn", use_container_width=True):
     if user_notes.strip():
         tags_list = list(st.session_state.selected_tags)
         layout_snapshot = list(active_codes)
@@ -431,10 +446,73 @@ if st.button("💾 Save Verse & Notes", use_container_width=True):
             "tags": tags_list,
             "card_order": layout_snapshot,
         }
-        st.session_state.saved_translation_entries.insert(0, entry)
+        _save_entry_for_active_email(entry)
     else:
         st.warning("Please add some notes before saving.")
 
+# Short notice explaining session-only saving and inviting email entry
+st.caption(
+    "**Saved for this visit only.** Verse layout, notes, and tags reset if you refresh or "
+    "close the tab. Enter your email to save your progress and get notified when new features launch."
+)
+
+# Check if an email is already stored for the current session
+active_email = _normalize_email(st.session_state.user_email)
+
+if not active_email:
+    # Show inline email input and submit button when no email is active yet
+    email_input = st.text_input(
+        "Email address",
+        placeholder="you@example.com",
+        key="inline_save_email_input",
+    )
+    if st.button("Save & Stay Updated", key="inline_save_email_btn", use_container_width=True):
+        cleaned = _normalize_email(email_input)
+        if cleaned and "@" in cleaned and "." in cleaned.split("@")[-1]:
+            st.session_state.user_email = cleaned
+            st.session_state.confirm_clear_email = False
+            restored = _load_entries_for_email(cleaned)
+            if restored:
+                st.session_state.saved_translation_entries = restored
+            st.rerun()
+        else:
+            st.warning("Please enter a valid email address.")
+else:
+    # Show active email status and offer Change Email when an email is already set
+    col_status, col_change = st.columns([3, 1])
+    with col_status:
+        st.caption(f"Saved under **{active_email}** for this session.")
+    with col_change:
+        if st.button("Change Email", key="change_email_btn", use_container_width=True):
+            st.session_state.confirm_clear_email = True
+
+    # Show shared-device warning and confirm/cancel buttons before clearing active session data
+    if st.session_state.confirm_clear_email:
+        st.warning(
+            "Changing or clearing your email removes the active email and clears saved items "
+            "shown on this screen so someone else on a shared device won't see them. "
+            "Once database saving is connected, entering this email again will bring your "
+            "saved data back."
+        )
+        c_yes, c_no = st.columns(2)
+        with c_yes:
+            if st.button("Clear & Switch", key="confirm_clear_email_yes", use_container_width=True):
+                _switch_or_clear_email_session()
+                st.rerun()
+        with c_no:
+            if st.button("Cancel", key="confirm_clear_email_no", use_container_width=True):
+                st.session_state.confirm_clear_email = False
+                st.rerun()
+
+# Non-underlined Privacy Policy link right beneath the email area (no extra divider bar)
+st.markdown(
+    '<div style="margin-top: 0.25rem; font-size: 0.85rem;">'
+    '<a href="/privacy-policy" target="_self" style="text-decoration: none; color: inherit;">'
+    "🔒 Privacy Policy</a></div>",
+    unsafe_allow_html=True,
+)
+
+# Render saved verse version entries, tag pills, and expandable layout previews
 if st.session_state.saved_translation_entries:
     st.markdown("---")
     st.markdown("### 📌 Your Saved Verse Versions")
@@ -446,49 +524,38 @@ if st.session_state.saved_translation_entries:
     for idx_entry, item in enumerate(st.session_state.saved_translation_entries):
         if idx_entry > 0:
             st.markdown("---")
-
         order_list = item["card_order"] if item["card_order"] else list(TRANSLATIONS.keys())
         order_display = " → ".join(order_list)
         st.markdown(f"**{item['verse']}** `{order_display}`")
         st.write(item["notes"])
         if item["tags"]:
-            pills_html = "".join(
-                f'<span style="{pill_style}">{tag_name}</span>' for tag_name in item["tags"]
-            )
+            pills_html = "".join(f'<span style="{pill_style}">{tag_name}</span>' for tag_name in item["tags"])
             st.markdown(f"<div>{pills_html}</div>", unsafe_allow_html=True)
-
         st.write("")
         with st.expander("↩ Load This Card Layout", expanded=False):
-            saved_match = re.match(
-                r"^\s*([1-3]?\s*[A-Za-z]+)\s+(\d+):(\d+)\s*$",
-                item["verse"],
-            )
+            saved_match = re.match(r"^\s*([1-3]?\s*[A-Za-z]+)\s+(\d+):(\d+)\s*$", item["verse"])
             for card_idx, code_key in enumerate(order_list):
                 if code_key not in TRANSLATIONS:
                     continue
                 full_ver_title = FULL_NAMES[code_key]
                 card_verse_text = "Verse not found in this translation."
                 card_ref_inline = item["verse"]
-
                 if saved_match:
                     sb_name = saved_match.group(1).strip()
                     sc_num = int(saved_match.group(2))
                     sv_num = int(saved_match.group(3))
                     s_df = load_bible_data(TRANSLATIONS[code_key])
-                    s_row, s_chap = lookup_verse_row(
-                        s_df, sb_name, sc_num, sv_num, code_key
-                    )
+                    s_row, s_chap = lookup_verse_row(s_df, sb_name, sc_num, sv_num, code_key)
                     if s_row is not None:
                         st_col = "Text" if "Text" in s_row.index else "text"
                         card_verse_text = s_row[st_col]
-                    fmt_book = sb_name.title()
-                    card_ref_inline = f"{fmt_book} {s_chap}:{sv_num}"
-                    if s_chap != sc_num:
-                        card_ref_inline = (
-                            f"{fmt_book} {s_chap}:{sv_num} "
-                            f"(KJV/ASV {fmt_book} {sc_num}:{sv_num})"
-                        )
-
+                        fmt_book = sb_name.title()
+                        card_ref_inline = f"{fmt_book} {s_chap}:{sv_num}"
+                        if s_chap != sc_num:
+                            card_ref_inline = (
+                                f"{fmt_book} {s_chap}:{sv_num} "
+                                f"(KJV/ASV {fmt_book} {sc_num}:{sv_num})"
+                            )
                 st.markdown(
                     f"""
                     <div class="notepad-card">
@@ -503,7 +570,6 @@ if st.session_state.saved_translation_entries:
                     """,
                     unsafe_allow_html=True,
                 )
-
             st.button(
                 "Apply This Card Order to Top Grid",
                 key=f"apply_layout_{idx_entry}",
