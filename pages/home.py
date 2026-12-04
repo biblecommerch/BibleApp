@@ -12,6 +12,9 @@ from site_config import APP_NAME, APP_TAGLINE, APP_FOOTER_TAGLINE, name_to_ancho
 # Import custom auth helper functions to manage sidebar login, user sessions, and database saves
 from auth_helper import render_sidebar_auth, require_email_to_save, get_supabase
 
+# Import shared verse lookup and DRC Psalm numbering helpers
+from bible_helpers import lookup_verse_row, map_psalm_chapter
+
 
 # ==========================================
 # PAGE CONFIGURATION & STYLING
