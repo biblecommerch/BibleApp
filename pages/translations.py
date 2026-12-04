@@ -411,7 +411,8 @@ if st.session_state.saved_translation_entries:
         "font-size:0.82rem; font-weight:500; margin:2px 4px 2px 0;"
     )
     for idx_entry, item in enumerate(st.session_state.saved_translation_entries):
-        order_display = " → ".join(item["card_order"]) if item["card_order"] else "Default"
+        order_list = item["card_order"] if item["card_order"] else list(TRANSLATIONS.keys())
+        order_display = " → ".join(order_list)
         st.markdown(f"**{item['verse']}** `{order_display}`")
         st.write(item["notes"])
         if item["tags"]:
@@ -419,12 +420,62 @@ if st.session_state.saved_translation_entries:
                 f'<span style="{pill_style}">{tag_name}</span>' for tag_name in item["tags"]
             )
             st.markdown(f"<div>{pills_html}</div>", unsafe_allow_html=True)
-        st.button(
-            "↩ Load This Card Layout",
-            key=f"restore_layout_{idx_entry}",
-            on_click=_restore_card_layout,
-            args=(item["card_order"],),
-        )
+
+        st.write("")
+        st.markdown("---")
+        with st.expander("↩ Load This Card Layout", expanded=False):
+            saved_match = re.match(
+                r"^\s*([1-3]?\s*[A-Za-z]+)\s+(\d+):(\d+)\s*$",
+                item["verse"],
+            )
+            for card_idx, code_key in enumerate(order_list):
+                if code_key not in TRANSLATIONS:
+                    continue
+                full_ver_title = FULL_NAMES[code_key]
+                card_verse_text = "Verse not found in this translation."
+                card_ref_inline = item["verse"]
+
+                if saved_match:
+                    sb_name = saved_match.group(1).strip()
+                    sc_num = int(saved_match.group(2))
+                    sv_num = int(saved_match.group(3))
+                    s_df = load_bible_data(TRANSLATIONS[code_key])
+                    s_row, s_chap = lookup_verse_row(
+                        s_df, sb_name, sc_num, sv_num, code_key
+                    )
+                    if s_row is not None:
+                        st_col = "Text" if "Text" in s_row.index else "text"
+                        card_verse_text = s_row[st_col]
+                    fmt_book = sb_name.title()
+                    card_ref_inline = f"{fmt_book} {s_chap}:{sv_num}"
+                    if s_chap != sc_num:
+                        card_ref_inline = (
+                            f"{fmt_book} {s_chap}:{sv_num} "
+                            f"(KJV/ASV {fmt_book} {sc_num}:{sv_num})"
+                        )
+
+                st.markdown(
+                    f"""
+                    <div class="notepad-card">
+                        <div>
+                            <p class="card-title">{full_ver_title}</p>
+                            <p class="card-verse">
+                                "{card_verse_text}"
+                                <span style="font-style: italic; font-weight: normal; color: #5C4B37;"> — {card_ref_inline}</span>
+                            </p>
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+            st.button(
+                "Apply This Card Order to Top Grid",
+                key=f"apply_layout_{idx_entry}",
+                on_click=_restore_card_layout,
+                args=(order_list,),
+            )
+        st.markdown("---")
 
 st.markdown("---")
 
