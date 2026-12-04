@@ -493,7 +493,7 @@ if not active_email:
     # Shown when no email is entered: visit notice, unlabelled email input (Enter works),
     # submit button, and non-underlined Privacy Policy link pointing to /privacy
     st.caption(
-        "Right now, your verse layout, notes, and tags are only saved for this visit. "
+        "↑ Right now, your verse layout, notes, and tags are only saved for this visit. "
         "Don't lose your work. Enter your email below to save your progress plus get notified "
         "when new features launch."
     )
