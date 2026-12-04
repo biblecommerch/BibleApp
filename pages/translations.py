@@ -237,25 +237,26 @@ if verse_query and active_codes:
                     with grid_cols[j]:
                         df = load_bible_data(csv_file)
                         verse_text = "Verse not found in this translation."
-                        if df is not None and not df.empty:
-                            b_col = "Book" if "Book" in df.columns else "book"
-                            c_col = "Chapter" if "Chapter" in df.columns else "chapter"
-                            v_col = "Verse" if "Verse" in df.columns else "verse"
-                            t_col = "Text" if "Text" in df.columns else "text"
+                        card_title = full_title
 
-                            hit = df[
-                                (df[b_col].astype(str).str.lower() == b_name.lower()) &
-                                (df[c_col].astype(int) == c_num) &
-                                (df[v_col].astype(int) == v_num)
-                            ]
-                            if not hit.empty:
-                                verse_text = hit.iloc[0][t_col]
+                        # Use lookup_verse_row so Psalm/Psalms names match cleanly
+                        # and DRC shifts KJV/ASV Psalm chapters (10–146) automatically
+                        matched_row, queried_chap = lookup_verse_row(
+                            df, b_name, c_num, v_num, code
+                        )
+                        if matched_row is not None:
+                            t_col = "Text" if "Text" in matched_row.index else "text"
+                            verse_text = matched_row[t_col]
+
+                            # Note the DRC Psalm chapter on the card header if shifted
+                            if queried_chap != c_num:
+                                card_title = f"{full_title} (DRC {b_name.title()} {queried_chap}:{v_num})"
 
                         st.markdown(
                             f"""
                             <div class="notepad-card">
                                 <div>
-                                    <p class="card-title">{full_title}</p>
+                                    <p class="card-title">{card_title}</p>
                                     <p class="card-verse">"{verse_text}"</p>
                                 </div>
                             </div>
