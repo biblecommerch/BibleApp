@@ -214,183 +214,125 @@ for idx, code in enumerate(TRANSLATIONS.keys()):
         )
 
 # ==========================================
-# 3. TWO-COLUMN NOTEPAD GRID (WITH CONTROLS)
+# 4. PERSONAL STUDY NOTES & EXPANDED THEME TAGS
 # ==========================================
-active_codes = list(st.session_state.active_order)
+DEFAULT_TAGS = [
+    "Faith",
+    "Grace",
+    "Mercy",
+    "Salvation",
+    "Love",
+    "Prayer",
+    "Righteousness",
+    "Truth",
+    "Glory",
+    "Wisdom",
+    "Guidance",
+    "Obedience",
+    "Discipline",
+    "Patience",
+    "Humility",
+    "Discernment",
+    "Peace",
+    "Comfort",
+    "Hope",
+    "Joy",
+    "Strength",
+    "Courage",
+    "Rest",
+    "Refuge",
+    "Healing",
+    "Provision",
+]
 
-if verse_query and active_codes:
-    match = re.match(r"^\s*([1-3]?\s*[A-Za-z]+)\s+(\d+):(\d+)\s*$", verse_query)
-    if match:
-        b_name, c_num, v_num = match.group(1).strip(), int(match.group(2)), int(match.group(3))
-        st.write("")
+if "available_tags" not in st.session_state:
+    st.session_state.available_tags = list(DEFAULT_TAGS)
+if "selected_tags" not in st.session_state:
+    st.session_state.selected_tags = []
+if "saved_translation_entries" not in st.session_state:
+    st.session_state.saved_translation_entries = []
 
-        # Render cards in a 2-column grid on both web and mobile
-        for i in range(0, len(active_codes), 2):
-            grid_cols = st.columns(2)
-            for j in range(2):
-                idx = i + j
-                if idx < len(active_codes):
-                    code = active_codes[idx]
-                    csv_file = TRANSLATIONS[code]
-                    full_title = FULL_NAMES[code]
 
-                    with grid_cols[j]:
-                        df = load_bible_data(csv_file)
-                        verse_text = "Verse not found in this translation."
-                        formatted_book = b_name.title()
-                        verse_ref_inline = f"{formatted_book} {c_num}:{v_num}"
+def _add_custom_tag():
+    raw_val = st.session_state.get("custom_tag_input", "")
+    cleaned_tag = " ".join(raw_val.strip().split()).title()
+    if cleaned_tag:
+        existing_map = {t.lower(): t for t in st.session_state.available_tags}
+        final_tag = existing_map.get(cleaned_tag.lower(), cleaned_tag)
+        if final_tag not in st.session_state.available_tags:
+            st.session_state.available_tags.append(final_tag)
+        if final_tag not in st.session_state.selected_tags:
+            st.session_state.selected_tags.append(final_tag)
+    st.session_state.custom_tag_input = ""
 
-                        # Use lookup_verse_row so Psalm/Psalms names match cleanly
-                        # and DRC shifts KJV/ASV Psalm chapters (10–146) automatically
-                        matched_row, queried_chap = lookup_verse_row(
-                            df, b_name, c_num, v_num, code
-                        )
-                        if matched_row is not None:
-                            t_col = "Text" if "Text" in matched_row.index else "text"
-                            verse_text = matched_row[t_col]
 
-                            # Show the DRC Psalm chapter inline if shifted from KJV/ASV
-                            if queried_chap != c_num:
-                                verse_ref_inline = (
-                                    f"{formatted_book} {queried_chap}:{v_num} "
-                                    f"(KJV/ASV {formatted_book} {c_num}:{v_num})"
-                                )
+st.markdown("---")
+st.subheader("📝 Personal Study Notes")
+st.write(f"Jot down your thoughts and takeaways for **{verse_query}**:")
+user_notes = st.text_area(
+    "Study Notes:",
+    placeholder="Type your personal insights or observations here...",
+    label_visibility="collapsed",
+)
 
-                        st.markdown(
-                            f"""
-                            <div class="notepad-card">
-                                <div>
-                                    <p class="card-title">{full_title}</p>
-                                    <p class="card-verse">
-                                        "{verse_text}"
-                                        <span style="font-style: italic; font-weight: normal; color: #5C4B37;"> — {verse_ref_inline}</span>
-                                    </p>
-                                </div>
-                            </div>
-                            """,
-                            unsafe_allow_html=True,
-                        )
+valid_defaults = [
+    t for t in st.session_state.selected_tags if t in st.session_state.available_tags
+]
+selected_themes = st.pills(
+    "Tag Note Theme:",
+    st.session_state.available_tags,
+    default=valid_defaults,
+    selection_mode="multi",
+    key="note_theme_pills",
+)
+st.session_state.selected_tags = list(selected_themes) if selected_themes else []
 
-                        # Directional Controls (Left, Right, Up, Down)
-                        c_l, c_r, c_u, c_d = st.columns(4)
-                        with c_l:
-                            if idx > 0 and idx % 2 == 1 and st.button("◀", key=f"left_{code}_{idx}", use_container_width=True, help="Move Left"):
-                                active_codes[idx], active_codes[idx - 1] = active_codes[idx - 1], active_codes[idx]
-                                st.session_state.active_order = active_codes
-                                st.rerun()
-                        with c_r:
-                            if idx < len(active_codes) - 1 and idx % 2 == 0 and st.button("▶", key=f"right_{code}_{idx}", use_container_width=True, help="Move Right"):
-                                active_codes[idx], active_codes[idx + 1] = active_codes[idx + 1], active_codes[idx]
-                                st.session_state.active_order = active_codes
-                                st.rerun()
-                        with c_u:
-                            if idx >= 2 and st.button("▲", key=f"up_{code}_{idx}", use_container_width=True, help="Move Up"):
-                                active_codes[idx], active_codes[idx - 2] = active_codes[idx - 2], active_codes[idx]
-                                st.session_state.active_order = active_codes
-                                st.rerun()
-                        with c_d:
-                            if idx < len(active_codes) - 2 and st.button("▼", key=f"down_{code}_{idx}", use_container_width=True, help="Move Down"):
-                                active_codes[idx], active_codes[idx + 2] = active_codes[idx + 2], active_codes[idx]
-                                st.session_state.active_order = active_codes
-                                st.rerun()
+st.text_input(
+    "Add a tag name:",
+    placeholder="Type a tag name and press Enter or click Add Tag",
+    key="custom_tag_input",
+    on_change=_add_custom_tag,
+)
+st.button(
+    "Add Tag",
+    key="add_tag_btn",
+    use_container_width=True,
+    on_click=_add_custom_tag,
+)
 
-# ==========================================
-        # 4. PERSONAL STUDY NOTES & EXPANDED THEME TAGS
-        # ==========================================
-        DEFAULT_TAGS = [
-            "Faith", "Grace", "Mercy", "Salvation", "Love",
-            "Prayer", "Righteousness", "Truth", "Glory",
-            "Wisdom", "Guidance", "Obedience", "Discipline",
-            "Patience", "Humility", "Discernment",
-            "Peace", "Comfort", "Hope", "Joy",
-            "Strength", "Courage", "Rest", "Refuge",
-            "Healing", "Provision",
-        ]
-
-        if "available_tags" not in st.session_state:
-            st.session_state.available_tags = list(DEFAULT_TAGS)
-        if "selected_tags" not in st.session_state:
-            st.session_state.selected_tags = []
-        if "saved_translation_entries" not in st.session_state:
-            st.session_state.saved_translation_entries = []
-
-        def _add_custom_tag():
-            raw_val = st.session_state.get("custom_tag_input", "")
-            cleaned_tag = " ".join(raw_val.strip().split()).title()
-            if cleaned_tag:
-                existing_map = {t.lower(): t for t in st.session_state.available_tags}
-                final_tag = existing_map.get(cleaned_tag.lower(), cleaned_tag)
-                if final_tag not in st.session_state.available_tags:
-                    st.session_state.available_tags.append(final_tag)
-                if final_tag not in st.session_state.selected_tags:
-                    st.session_state.selected_tags.append(final_tag)
-            st.session_state.custom_tag_input = ""
-
-        st.markdown("---")
-        st.subheader("📝 Personal Study Notes")
-        st.write(f"Jot down your thoughts and takeaways for **{verse_query}**:")
-
-        user_notes = st.text_area(
-            "Study Notes:",
-            placeholder="Type your personal insights or observations here...",
-            label_visibility="collapsed",
+if st.button("💾 Save Verse & Notes", use_container_width=True):
+    if user_notes.strip():
+        tags_list = list(st.session_state.selected_tags)
+        themes_str = ", ".join(tags_list) if tags_list else "None"
+        layout_snapshot = list(active_codes)
+        entry = {
+            "verse": verse_query.strip(),
+            "notes": user_notes.strip(),
+            "tags": tags_list,
+            "card_order": layout_snapshot,
+        }
+        st.session_state.saved_translation_entries.insert(0, entry)
+        st.success(
+            f"Saved {verse_query} with tags [{themes_str}] and layout ({' → '.join(layout_snapshot)}) for this session."
         )
+    else:
+        st.warning("Please add some notes before saving.")
 
-        valid_defaults = [
-            t for t in st.session_state.selected_tags if t in st.session_state.available_tags
-        ]
-        selected_themes = st.pills(
-            "Tag Note Theme:",
-            st.session_state.available_tags,
-            default=valid_defaults,
-            selection_mode="multi",
-            key="note_theme_pills",
-        )
-        st.session_state.selected_tags = list(selected_themes) if selected_themes else []
-
-        st.text_input(
-            "Add a tag name:",
-            placeholder="Type a tag name and press Enter or click Add Tag",
-            key="custom_tag_input",
-            on_change=_add_custom_tag,
-        )
-        if st.button("Add Tag", key="add_tag_btn", use_container_width=True):
-            _add_custom_tag()
+if st.session_state.saved_translation_entries:
+    st.markdown("### 📌 Saved Notes, Tags & Layouts")
+    for idx_entry, item in enumerate(st.session_state.saved_translation_entries):
+        tags_display = ", ".join(item["tags"]) if item["tags"] else "None"
+        order_display = " → ".join(item["card_order"]) if item["card_order"] else "Default"
+        st.markdown(f"**{item['verse']}** — *Layout:* `{order_display}`")
+        st.write(item["notes"])
+        st.caption(f"Tags: {tags_display}")
+        if st.button("↩ Load This Card Layout", key=f"restore_layout_{idx_entry}"):
+            st.session_state.active_order = list(item["card_order"])
+            for code_key in TRANSLATIONS.keys():
+                st.session_state[f"chk_{code_key}"] = code_key in item["card_order"]
             st.rerun()
 
-        if st.button("💾 Save Verse & Notes", use_container_width=True):
-            if user_notes.strip():
-                tags_list = list(st.session_state.selected_tags)
-                themes_str = ", ".join(tags_list) if tags_list else "None"
-                layout_snapshot = list(active_codes)
-
-                entry = {
-                    "verse": verse_query.strip(),
-                    "notes": user_notes.strip(),
-                    "tags": tags_list,
-                    "card_order": layout_snapshot,
-                }
-                st.session_state.saved_translation_entries.insert(0, entry)
-                st.success(
-                    f"Saved {verse_query} with tags [{themes_str}] and layout ({' → '.join(layout_snapshot)}) for this session."
-                )
-            else:
-                st.warning("Please add some notes before saving.")
-
-        if st.session_state.saved_translation_entries:
-            st.markdown("### 📌 Saved Notes, Tags & Layouts")
-            for idx_entry, item in enumerate(st.session_state.saved_translation_entries):
-                tags_display = ", ".join(item["tags"]) if item["tags"] else "None"
-                order_display = " → ".join(item["card_order"]) if item["card_order"] else "Default"
-                st.markdown(f"**{item['verse']}** — *Layout:* `{order_display}`")
-                st.write(item["notes"])
-                st.caption(f"Tags: {tags_display}")
-                if st.button("↩ Load This Card Layout", key=f"restore_layout_{idx_entry}"):
-                    st.session_state.active_order = list(item["card_order"])
-                    for code_key in TRANSLATIONS.keys():
-                        st.session_state[f"chk_{code_key}"] = code_key in item["card_order"]
-                    st.rerun()
-                st.markdown("---")
+st.markdown("---")
 
 # ==========================================
 # 5. PAGE NAVIGATION FOOTER
