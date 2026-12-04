@@ -194,6 +194,12 @@ verse_query = st.text_input(
 st.write("Select which translations to display:")
 chk_cols = st.columns(len(TRANSLATIONS))
 
+if st.session_state.get("sync_checkboxes_from_order", False):
+    for code_key in TRANSLATIONS.keys():
+        st.session_state[f"chk_{code_key}"] = code_key in st.session_state.active_order
+    st.session_state.sync_checkboxes_from_order = False
+
+
 def toggle_translation(code):
     if st.session_state[f"chk_{code}"]:
         if code not in st.session_state.active_order:
@@ -201,6 +207,7 @@ def toggle_translation(code):
     else:
         if code in st.session_state.active_order:
             st.session_state.active_order.remove(code)
+
 
 for idx, code in enumerate(TRANSLATIONS.keys()):
     is_currently_active = code in st.session_state.active_order
@@ -332,6 +339,8 @@ if "selected_tags" not in st.session_state:
     st.session_state.selected_tags = []
 if "saved_translation_entries" not in st.session_state:
     st.session_state.saved_translation_entries = []
+if "study_notes_area" not in st.session_state:
+    st.session_state.study_notes_area = ""
 
 
 def _add_custom_tag():
@@ -347,11 +356,33 @@ def _add_custom_tag():
     st.session_state.custom_tag_input = ""
 
 
-def _restore_card_layout(order_list):
-    st.session_state.active_order = list(order_list)
-    for code_key in TRANSLATIONS.keys():
-        st.session_state[f"chk_{code_key}"] = code_key in order_list
+def _restore_saved_entry(entry_data):
+    restored_order = list(entry_data.get("card_order") or TRANSLATIONS.keys())
+    st.session_state.active_order = restored_order
+    st.session_state.sync_checkboxes_from_order = True
+    st.session_state.pending_restore_note = entry_data.get("notes", "")
+    st.session_state.pending_restore_tags = list(entry_data.get("tags") or [])
 
+
+if "pending_restore_note" in st.session_state:
+    st.session_state.study_notes_area = st.session_state.pop("pending_restore_note")
+
+if "pending_restore_tags" in st.session_state:
+    restored_tags = st.session_state.pop("pending_restore_tags")
+    existing_map = {t.lower(): t for t in st.session_state.available_tags}
+    normalized_tags = []
+    for raw_tag in restored_tags:
+        cleaned = " ".join(str(raw_tag).strip().split()).title()
+        if not cleaned:
+            continue
+        matched_tag = existing_map.get(cleaned.lower(), cleaned)
+        if matched_tag not in st.session_state.available_tags:
+            st.session_state.available_tags.append(matched_tag)
+            existing_map[matched_tag.lower()] = matched_tag
+        if matched_tag not in normalized_tags:
+            normalized_tags.append(matched_tag)
+    st.session_state.selected_tags = normalized_tags
+    st.session_state.note_theme_pills = list(normalized_tags)
 
 st.markdown("---")
 st.subheader("📝 Personal Study Notes")
@@ -360,15 +391,18 @@ user_notes = st.text_area(
     "Study Notes:",
     placeholder="Type your personal insights or observations here...",
     label_visibility="collapsed",
+    key="study_notes_area",
 )
 
 valid_defaults = [
     t for t in st.session_state.selected_tags if t in st.session_state.available_tags
 ]
+if "note_theme_pills" not in st.session_state:
+    st.session_state.note_theme_pills = list(valid_defaults)
+
 selected_themes = st.pills(
     "Tag Note Theme:",
     st.session_state.available_tags,
-    default=valid_defaults,
     selection_mode="multi",
     key="note_theme_pills",
 )
@@ -473,8 +507,8 @@ if st.session_state.saved_translation_entries:
             st.button(
                 "Apply This Card Order to Top Grid",
                 key=f"apply_layout_{idx_entry}",
-                on_click=_restore_card_layout,
-                args=(order_list,),
+                on_click=_restore_saved_entry,
+                args=(item,),
             )
 
 # ==========================================
