@@ -304,7 +304,7 @@ if verse_query and active_codes:
 # ==========================================
 # 4. PERSONAL STUDY NOTES & EXPANDED THEME TAGS
 # ==========================================
-# Default theme tag options shown for tagging study notes
+# Default theme tag choices shown in the multi-select pills
 DEFAULT_TAGS = [
     "Faith", "Grace", "Mercy", "Salvation", "Love", "Prayer", "Righteousness",
     "Truth", "Glory", "Wisdom", "Guidance", "Obedience", "Discipline",
@@ -312,7 +312,7 @@ DEFAULT_TAGS = [
     "Strength", "Courage", "Rest", "Refuge", "Healing", "Provision",
 ]
 
-# Initialize tag choices, selected tags, saved entries list, and note text state in session
+# Core session state for tags, notes, and saved entries on this page
 if "available_tags" not in st.session_state:
     st.session_state.available_tags = list(DEFAULT_TAGS)
 if "selected_tags" not in st.session_state:
@@ -322,22 +322,31 @@ if "saved_translation_entries" not in st.session_state:
 if "study_notes_area" not in st.session_state:
     st.session_state.study_notes_area = ""
 
-# Initialize email session tracking, email-keyed entry store, and switch-warning state
+# Shared-style email session state: active email, records keyed by email for
+# shared-device re-entry, confirmation toggle, and status message
 if "user_email" not in st.session_state:
     st.session_state.user_email = ""
 if "saved_entries_by_email" not in st.session_state:
     st.session_state.saved_entries_by_email = {}
 if "confirm_clear_email" not in st.session_state:
     st.session_state.confirm_clear_email = False
+if "email_feedback_msg" not in st.session_state:
+    st.session_state.email_feedback_msg = ""
 
 
 def _normalize_email(raw_email: str) -> str:
-    # Clean spaces and lowercase the email so lookups match reliably
+    # Trim spaces and lowercase so email lookups are consistent
     return (raw_email or "").strip().lower()
 
 
+def _is_valid_email(email: str) -> bool:
+    # Basic check that an email has text before @ and a domain with a dot
+    parts = email.split("@")
+    return len(parts) == 2 and bool(parts[0]) and "." in parts[1]
+
+
 def _load_entries_for_email(email: str):
-    # Fetch saved items keyed by email (swap body for a database query once wired up)
+    # Retrieve entries stored under this email (replace with DB query when connected)
     clean_email = _normalize_email(email)
     if not clean_email:
         return []
@@ -345,7 +354,7 @@ def _load_entries_for_email(email: str):
 
 
 def _save_entry_for_active_email(entry_payload: dict):
-    # Add entry to the current session list and key a copy by active email if set
+    # Save entry to current visit list and store a copy under the active email if set
     st.session_state.saved_translation_entries.insert(0, entry_payload)
     active_email = _normalize_email(st.session_state.user_email)
     if active_email:
@@ -353,15 +362,39 @@ def _save_entry_for_active_email(entry_payload: dict):
         existing.insert(0, dict(entry_payload))
 
 
+def _apply_email_from_input(raw_value: str):
+    # Validates and saves email whether the user presses Enter or clicks Save & Stay Updated
+    cleaned = _normalize_email(raw_value)
+    if not cleaned:
+        st.session_state.email_feedback_msg = "Enter an email address to save progress."
+        return
+    if not _is_valid_email(cleaned):
+        st.session_state.email_feedback_msg = "Please enter a valid email address."
+        return
+    st.session_state.user_email = cleaned
+    st.session_state.confirm_clear_email = False
+    st.session_state.email_feedback_msg = ""
+    restored = _load_entries_for_email(cleaned)
+    if restored:
+        st.session_state.saved_translation_entries = restored
+
+
+def _on_inline_email_enter():
+    # Callback triggered when the user presses Enter inside the inline email box
+    _apply_email_from_input(st.session_state.get("inline_save_email_input", ""))
+
+
 def _switch_or_clear_email_session():
-    # Clear current email and visible session list for shared-device privacy while keeping email-keyed items
+    # Clears active email and displayed entries on a shared screen while keeping
+    # email-keyed entries intact for when that email is entered again later
     st.session_state.user_email = ""
     st.session_state.saved_translation_entries = []
     st.session_state.confirm_clear_email = False
+    st.session_state.email_feedback_msg = ""
 
 
 def _add_custom_tag():
-    # Format and add a typed tag to available options and active selection, then clear the input
+    # Format and add a custom tag to available tags and active selection
     raw_val = st.session_state.get("custom_tag_input", "")
     cleaned_tag = " ".join(raw_val.strip().split()).title()
     if cleaned_tag:
@@ -375,7 +408,7 @@ def _add_custom_tag():
 
 
 def _restore_saved_entry(entry_data):
-    # Restore saved card order, checkboxes, note text, and theme tags back into the main view
+    # Restore saved translation order, checkboxes, note text, and tags into top view
     restored_order = list(entry_data.get("card_order") or TRANSLATIONS.keys())
     st.session_state.active_order = restored_order
     st.session_state.sync_checkboxes_from_order = True
@@ -401,12 +434,12 @@ def _restore_saved_entry(entry_data):
         st.session_state.note_theme_pills = list(normalized_tags)
 
 
-# Divider and heading for the Personal Study Notes area
+# Divider and heading above Personal Study Notes
 st.markdown("---")
 st.subheader("📝 Personal Study Notes")
 st.write(f"Jot down your thoughts and takeaways for **{verse_query}**:")
 
-# Multi-line text area where the user writes study notes for the current verse
+# Notes text area for the selected verse
 user_notes = st.text_area(
     "Study Notes:",
     placeholder="Type your personal insights or observations here...",
@@ -435,8 +468,9 @@ st.text_input(
 )
 st.button("Add Tag", key="add_tag_btn", use_container_width=True, on_click=_add_custom_tag)
 
-# Save button capturing current verse, notes, selected tags, and translation card order
-if st.button("Save Verse Layout, Notes, & Tags", key="save_verse_layout_notes_tags_btn", use_container_width=True):
+# Line bar between Add Tag and the save button (no comma after Notes)
+st.markdown("---")
+if st.button("Save Verse Layout, Notes & Tags", key="save_verse_layout_notes_tags_btn", use_container_width=True):
     if user_notes.strip():
         tags_list = list(st.session_state.selected_tags)
         layout_snapshot = list(active_codes)
@@ -447,56 +481,68 @@ if st.button("Save Verse Layout, Notes, & Tags", key="save_verse_layout_notes_ta
             "card_order": layout_snapshot,
         }
         _save_entry_for_active_email(entry)
+        st.caption("Saved for this visit.")
     else:
         st.warning("Please add some notes before saving.")
 
-# Short notice explaining session-only saving and inviting email entry
-st.caption(
-    "**Saved for this visit only.** Verse layout, notes, and tags reset if you refresh or "
-    "close the tab. Enter your email to save your progress and get notified when new features launch."
-)
-
-# Check if an email is already stored for the current session
 active_email = _normalize_email(st.session_state.user_email)
 
 if not active_email:
-    # Show inline email input and submit button when no email is active yet
-    email_input = st.text_input(
+    # Shown only when no email is entered yet: session notice, unlabelled email box (Enter works),
+    # submit button, and non-underlined Privacy Policy link pointing to /privacy
+    st.caption(
+        "**Saved for this visit only.** Verse layout, notes, and tags reset if you refresh or "
+        "close the tab. Enter your email to save your progress and get notified when new features launch."
+    )
+    st.text_input(
         "Email address",
         placeholder="you@example.com",
+        label_visibility="collapsed",
         key="inline_save_email_input",
+        on_change=_on_inline_email_enter,
     )
+    if st.session_state.email_feedback_msg:
+        st.caption(st.session_state.email_feedback_msg)
     if st.button("Save & Stay Updated", key="inline_save_email_btn", use_container_width=True):
-        cleaned = _normalize_email(email_input)
-        if cleaned and "@" in cleaned and "." in cleaned.split("@")[-1]:
-            st.session_state.user_email = cleaned
-            st.session_state.confirm_clear_email = False
-            restored = _load_entries_for_email(cleaned)
-            if restored:
-                st.session_state.saved_translation_entries = restored
-            st.rerun()
-        else:
-            st.warning("Please enter a valid email address.")
+        _apply_email_from_input(st.session_state.get("inline_save_email_input", ""))
+        st.rerun()
+    st.markdown(
+        '<div style="margin-top: 0.25rem; font-size: 0.85rem;">'
+        '<a href="/privacy" target="_self" style="text-decoration: none; color: inherit;">'
+        "🔒 Privacy Policy</a></div>",
+        unsafe_allow_html=True,
+    )
 else:
-    # Show active email status and offer Change Email when an email is already set
+    # Once an email is entered, hide the session-only notice and Privacy Policy link;
+    # show active email status and Change / Sign Out with high-contrast white text
+    st.markdown(
+        """
+        <style>
+        .stButton > button[kind="primary"] {
+            color: #FFFFFF !important;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
     col_status, col_change = st.columns([3, 1])
     with col_status:
         st.caption(f"Saved under **{active_email}** for this session.")
     with col_change:
-        if st.button("Change Email", key="change_email_btn", use_container_width=True):
+        if st.button("Switch / Sign Out", key="change_email_btn", type="primary", use_container_width=True):
             st.session_state.confirm_clear_email = True
 
-    # Show shared-device warning and confirm/cancel buttons before clearing active session data
+    # Shared-device warning before clearing active session data
     if st.session_state.confirm_clear_email:
         st.warning(
-            "Changing or clearing your email removes the active email and clears saved items "
+            "Switching or signing out removes the active email and clears saved items "
             "shown on this screen so someone else on a shared device won't see them. "
             "Once database saving is connected, entering this email again will bring your "
             "saved data back."
         )
         c_yes, c_no = st.columns(2)
         with c_yes:
-            if st.button("Clear & Switch", key="confirm_clear_email_yes", use_container_width=True):
+            if st.button("Clear & Switch", key="confirm_clear_email_yes", type="primary", use_container_width=True):
                 _switch_or_clear_email_session()
                 st.rerun()
         with c_no:
@@ -504,15 +550,7 @@ else:
                 st.session_state.confirm_clear_email = False
                 st.rerun()
 
-# Non-underlined Privacy Policy link right beneath the email area (no extra divider bar)
-st.markdown(
-    '<div style="margin-top: 0.25rem; font-size: 0.85rem;">'
-    '<a href="/privacy-policy" target="_self" style="text-decoration: none; color: inherit;">'
-    "🔒 Privacy Policy</a></div>",
-    unsafe_allow_html=True,
-)
-
-# Render saved verse version entries, tag pills, and expandable layout previews
+# Render saved verse version entries (no extra divider bar added above this block)
 if st.session_state.saved_translation_entries:
     st.markdown("---")
     st.markdown("### 📌 Your Saved Verse Versions")
