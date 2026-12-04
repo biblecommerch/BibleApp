@@ -401,9 +401,8 @@ if st.button("💾 Save Verse & Notes", use_container_width=True):
     else:
         st.warning("Please add some notes before saving.")
 
-st.markdown("---")
-
 if st.session_state.saved_translation_entries:
+    st.markdown("---")
     st.markdown("### 📌 Your Saved Verse Versions")
     pill_style = (
         "display:inline-block; background-color:#EFE9DC; color:#3B3228; "
@@ -411,6 +410,9 @@ if st.session_state.saved_translation_entries:
         "font-size:0.82rem; font-weight:500; margin:2px 4px 2px 0;"
     )
     for idx_entry, item in enumerate(st.session_state.saved_translation_entries):
+        if idx_entry > 0:
+            st.markdown("---")
+
         order_list = item["card_order"] if item["card_order"] else list(TRANSLATIONS.keys())
         order_display = " → ".join(order_list)
         st.markdown(f"**{item['verse']}** `{order_display}`")
@@ -474,8 +476,6 @@ if st.session_state.saved_translation_entries:
                 on_click=_restore_card_layout,
                 args=(order_list,),
             )
-
-st.markdown("---")
 
 # ==========================================
 # 5. PAGE NAVIGATION FOOTER
