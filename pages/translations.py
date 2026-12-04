@@ -422,7 +422,6 @@ if st.session_state.saved_translation_entries:
             st.markdown(f"<div>{pills_html}</div>", unsafe_allow_html=True)
 
         st.write("")
-        st.markdown("---")
         with st.expander("↩ Load This Card Layout", expanded=False):
             saved_match = re.match(
                 r"^\s*([1-3]?\s*[A-Za-z]+)\s+(\d+):(\d+)\s*$",
@@ -475,7 +474,6 @@ if st.session_state.saved_translation_entries:
                 on_click=_restore_card_layout,
                 args=(order_list,),
             )
-        st.markdown("---")
 
 st.markdown("---")
 
