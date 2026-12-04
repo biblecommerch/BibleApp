@@ -242,3 +242,10 @@ def apply_global_styles():
         """,
         unsafe_allow_html=True,
     )
+
+/* =================================================================
+   16. HIDE TEXT AREA INPUT INSTRUCTIONS ("Press Ctrl+Enter to apply")
+   ================================================================= */
+[data-testid="stTextArea"] [data-testid="InputInstructions"] {
+    display: none !important;
+}
