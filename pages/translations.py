@@ -238,7 +238,7 @@ if verse_query and active_codes:
                         df = load_bible_data(csv_file)
                         verse_text = "Verse not found in this translation."
                         formatted_book = b_name.title()
-                        verse_ref_footer = f"- {formatted_book} {c_num}:{v_num}"
+                        verse_ref_inline = f"{formatted_book} {c_num}:{v_num}"
 
                         # Use lookup_verse_row so Psalm/Psalms names match cleanly
                         # and DRC shifts KJV/ASV Psalm chapters (10–146) automatically
@@ -249,10 +249,10 @@ if verse_query and active_codes:
                             t_col = "Text" if "Text" in matched_row.index else "text"
                             verse_text = matched_row[t_col]
 
-                            # Show the DRC Psalm chapter in the footer if shifted from KJV/ASV
+                            # Show the DRC Psalm chapter inline if shifted from KJV/ASV
                             if queried_chap != c_num:
-                                verse_ref_footer = (
-                                    f"- {formatted_book} {queried_chap}:{v_num} "
+                                verse_ref_inline = (
+                                    f"{formatted_book} {queried_chap}:{v_num} "
                                     f"(KJV/ASV {formatted_book} {c_num}:{v_num})"
                                 )
 
@@ -261,11 +261,11 @@ if verse_query and active_codes:
                             <div class="notepad-card">
                                 <div>
                                     <p class="card-title">{full_title}</p>
-                                    <p class="card-verse">"{verse_text}"</p>
+                                    <p class="card-verse">
+                                        "{verse_text}"
+                                        <span style="font-style: italic; font-weight: normal; color: #5C4B37;"> - {verse_ref_inline}</span>
+                                    </p>
                                 </div>
-                                <p style="margin: 10px 0 0 0; font-weight: normal; font-size: 0.9em; color: #5C4B37;">
-                                    {verse_ref_footer}
-                                </p>
                             </div>
                             """,
                             unsafe_allow_html=True,
