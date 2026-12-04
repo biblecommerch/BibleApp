@@ -263,7 +263,7 @@ if verse_query and active_codes:
                                     <p class="card-title">{full_title}</p>
                                     <p class="card-verse">
                                         "{verse_text}"
-                                        <span style="font-style: italic; font-weight: normal; color: #5C4B37;"> - {verse_ref_inline}</span>
+                                        <span style="font-style: italic; font-weight: normal; color: #5C4B37;"> — {verse_ref_inline}</span>
                                     </p>
                                 </div>
                             </div>
