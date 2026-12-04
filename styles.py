@@ -220,7 +220,7 @@ def apply_global_styles():
             font-size: 1.05rem !important;
         }
 
-        /* =================================================================
+/* =================================================================
            14. HORIZONTAL SECTION DIVIDERS
            Multi-color gradient line combining Silver (#A8B1BA) & Bronze (#9C7A4C).
            ================================================================= */
@@ -238,14 +238,14 @@ def apply_global_styles():
             color: var(--brand-primary) !important;
             font-weight: 500;
         }
+
+        /* =================================================================
+           16. HIDE TEXT AREA INPUT INSTRUCTIONS ("Press Ctrl+Enter to apply")
+           ================================================================= */
+        [data-testid="stTextArea"] [data-testid="InputInstructions"] {
+            display: none !important;
+        }
         </style>
         """,
         unsafe_allow_html=True,
     )
-
-/* =================================================================
-   16. HIDE TEXT AREA INPUT INSTRUCTIONS ("Press Ctrl+Enter to apply")
-   ================================================================= */
-[data-testid="stTextArea"] [data-testid="InputInstructions"] {
-    display: none !important;
-}
