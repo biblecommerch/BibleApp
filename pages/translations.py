@@ -323,7 +323,7 @@ if verse_query and active_codes:
 
         new_tag_input = st.text_input(
             "Add a tag name:",
-            placeholder="Type a custom tag and click Add Tag...",
+            placeholder="Type a tag name, then click Add Tag",
             key="custom_tag_input",
         )
         if st.button("Add Tag", key="add_tag_btn", use_container_width=True):
@@ -336,28 +336,6 @@ if verse_query and active_codes:
                 if final_tag not in st.session_state.selected_tags:
                     st.session_state.selected_tags.append(final_tag)
                 st.rerun()
-
-        custom_tags = [t for t in st.session_state.available_tags if t not in DEFAULT_TAGS]
-        if custom_tags:
-            st.caption("Custom tags (click × to remove):")
-            for custom_tag in custom_tags:
-                pill_col, del_col = st.columns([5, 1])
-                with pill_col:
-                    st.markdown(
-                        f"<span style='display:inline-block;padding:4px 12px;border-radius:999px;"
-                        f"background-color:#F3ECE0;border:1px solid #D8CBB5;color:#4A3B2C;font-size:0.9rem;'>"
-                        f"{custom_tag}</span>",
-                        unsafe_allow_html=True,
-                    )
-                with del_col:
-                    if st.button("×", key=f"remove_custom_tag_{custom_tag}", help=f"Remove {custom_tag}"):
-                        st.session_state.available_tags = [
-                            t for t in st.session_state.available_tags if t != custom_tag
-                        ]
-                        st.session_state.selected_tags = [
-                            t for t in st.session_state.selected_tags if t != custom_tag
-                        ]
-                        st.rerun()
 
         if st.button("💾 Save Verse & Notes", use_container_width=True):
             if user_notes.strip():
