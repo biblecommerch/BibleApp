@@ -299,6 +299,18 @@ if verse_query and active_codes:
         if "saved_translation_entries" not in st.session_state:
             st.session_state.saved_translation_entries = []
 
+        def _add_custom_tag():
+            raw_val = st.session_state.get("custom_tag_input", "")
+            cleaned_tag = " ".join(raw_val.strip().split()).title()
+            if cleaned_tag:
+                existing_map = {t.lower(): t for t in st.session_state.available_tags}
+                final_tag = existing_map.get(cleaned_tag.lower(), cleaned_tag)
+                if final_tag not in st.session_state.available_tags:
+                    st.session_state.available_tags.append(final_tag)
+                if final_tag not in st.session_state.selected_tags:
+                    st.session_state.selected_tags.append(final_tag)
+            st.session_state.custom_tag_input = ""
+
         st.markdown("---")
         st.subheader("📝 Personal Study Notes")
         st.write(f"Jot down your thoughts and takeaways for **{verse_query}**:")
@@ -321,21 +333,15 @@ if verse_query and active_codes:
         )
         st.session_state.selected_tags = list(selected_themes) if selected_themes else []
 
-        new_tag_input = st.text_input(
+        st.text_input(
             "Add a tag name:",
-            placeholder="Type a tag name, then click Add Tag",
+            placeholder="Type a tag name and press Enter or click Add Tag",
             key="custom_tag_input",
+            on_change=_add_custom_tag,
         )
         if st.button("Add Tag", key="add_tag_btn", use_container_width=True):
-            cleaned_tag = " ".join(new_tag_input.strip().split()).title()
-            if cleaned_tag:
-                existing_map = {t.lower(): t for t in st.session_state.available_tags}
-                final_tag = existing_map.get(cleaned_tag.lower(), cleaned_tag)
-                if final_tag not in st.session_state.available_tags:
-                    st.session_state.available_tags.append(final_tag)
-                if final_tag not in st.session_state.selected_tags:
-                    st.session_state.selected_tags.append(final_tag)
-                st.rerun()
+            _add_custom_tag()
+            st.rerun()
 
         if st.button("💾 Save Verse & Notes", use_container_width=True):
             if user_notes.strip():
