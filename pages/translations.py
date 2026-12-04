@@ -1,9 +1,16 @@
+# ==========================================
+# IMPORTS & DEPENDENCIES
+# ==========================================
 import re
 from pathlib import Path
 import pandas as pd
 import streamlit as st
 from styles import apply_global_styles
 from auth_helper import render_sidebar_auth
+
+# Import shared verse lookup and DRC Psalm numbering helpers so Psalm/Psalms
+# spellings and shifted Douay-Rheims (DRC) Psalm chapters stay aligned across versions
+from bible_helpers import lookup_verse_row
 
 # ==========================================
 # PAGE CONFIGURATION & STYLING
